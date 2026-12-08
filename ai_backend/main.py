@@ -68,5 +68,13 @@ def run_worker(x_internal_token: str = Header(default="")):
     from worker import process_batch
     try:
         return process_batch(analyze)
-    except Exception:
+    except Exception as exc:
+        import logging
+        import psycopg
+        state = getattr(exc, "sqlstate", None)
+        # Never log exception text, DSN, tokens, or complaint content.
+        logging.getLogger("uvicorn.error").error(
+            "Worker failure: exception=%s sqlstate=%s",
+            type(exc).__name__, state or "none"
+        )
         raise HTTPException(503, "Worker processing unavailable") from None
