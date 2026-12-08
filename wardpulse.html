@@ -1098,19 +1098,20 @@
     const c=credentials();
     const {data,error}=await supa.rpc('sth_get_complaint_status',c);
     if(error||!data) throw new Error('Tracking failed. Check your receipt or try again later.');
-    tracked=c;
+    const round=data.reopen_count;
+    tracked=Number.isInteger(round)&&round>=0?{...c,p_expected_reopen_count:round}:null;
     const lines=[TYPE_LABELS[data.type]||data.type,data.locality,'Department: '+(data.department||'Pending routing'),'Status: '+(STATUS_LABELS[data.status]||data.status)];
     [['Reported','created_at'],['Assigned','assigned_at'],['Acknowledged','acknowledged_at'],['Work started','work_started_at'],['Verification requested','verification_requested_at'],['Verified','verified_at'],['Reopened','reopened_at'],['SLA deadline','sla_due_at']].forEach(([label,key])=>{if(data[key])lines.push(label+': '+new Date(data[key]).toLocaleString());});
     lines.push('Reopen count: '+(data.reopen_count||0));
     el('verifyResult').textContent=lines.join('\n');
-    el('verifyActions').hidden=!data.can_verify;
+    el('verifyActions').hidden=!data.can_verify||!tracked;
   }
   async function decide(decision){
     if(trackingBusy||!tracked)return;
     if(!window.confirm(decision==='confirmed'?'Confirm that the repair is complete?':'Reopen this complaint?'))return;
     setTrackingBusy(true);
     try{
-      const {data,error}=await supa.rpc('sth_verify_complaint',{...tracked,p_decision:decision,p_feedback:el('verifyFeedback').value.trim()||null});
+      const {data,error}=await supa.rpc('sth_verify_complaint_v2',{...tracked,p_decision:decision,p_feedback:el('verifyFeedback').value.trim()||null});
       if(error||!data?.success)throw new Error('Decision could not be saved. Track the complaint again before retrying.');
       el('verifyFeedback').value='';
       el('verifyActions').hidden=true;
