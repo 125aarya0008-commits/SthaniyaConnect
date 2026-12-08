@@ -56,3 +56,17 @@ def analyze_endpoint(body: Complaint, x_internal_token: str = Header(default="")
     if not secrets.compare_digest(expected.encode(), x_internal_token.encode()):
         raise HTTPException(401, "Unauthorized")
     return analyze(body.note, body.category)
+
+
+@app.post("/worker/run")
+def run_worker(x_internal_token: str = Header(default="")):
+    expected = os.environ.get("STH_INTERNAL_TOKEN", "")
+    if len(expected) < 32:
+        raise HTTPException(503, "Worker unavailable")
+    if not secrets.compare_digest(expected.encode(), x_internal_token.encode()):
+        raise HTTPException(401, "Unauthorized")
+    from worker import process_batch
+    try:
+        return process_batch(analyze)
+    except Exception:
+        raise HTTPException(503, "Worker processing unavailable") from None
