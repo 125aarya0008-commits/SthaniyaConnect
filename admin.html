@@ -98,14 +98,14 @@
 
 <main id="panel"><div class="toolbar"><h2>My assigned complaints</h2><span id="officerName" class="muted"></span><button class="secondary" id="refreshBtn">↻ Refresh</button><button class="secondary" id="logoutBtn">Sign out</button></div><div id="panelMessage" class="message" role="status"></div><nav class="quick-nav" aria-label="Dashboard sections"><a href="#officerOverview">Overview</a><a href="#myComplaints">My complaints</a><a href="#officerPerformance">Performance</a><a href="#wardHealth">Ward health</a></nav><h3 id="officerOverview" class="section-title">My workload overview</h3><p class="section-desc">Statistics for complaints currently assigned to your account.</p><div class="stats"><div class="stat"><strong id="totalCount">0</strong><span>My assigned (loaded)</span></div><div class="stat"><strong id="openCount">0</strong><span>My active complaints</span></div><div class="stat"><strong id="ackCount">0</strong><span>My overdue complaints</span></div><div class="stat"><strong id="resolvedCount">0</strong><span>My closed complaints</span></div></div><section id="officerPerformance" aria-label="Officer performance"><h3 class="section-title">Service delivery performance</h3><p class="section-desc">All currently assigned records, not a historical officer leaderboard.</p><div class="performance-grid"><div class="stat"><strong id="slaCompliance">—</strong><span>On-time closure rate</span><small id="slaSample">No eligible records</small></div><div class="stat"><strong id="avgResolution">—</strong><span>Average time to closure</span><small id="resolutionSample">No eligible records</small></div><div class="stat"><strong id="closureRate">—</strong><span>Closure rate</span><small id="closureSample">No assigned records</small></div></div><div class="analytics-card workload"><h3>My complaint status distribution</h3><div id="workloadRows"></div></div></section><h3 class="section-title">Municipality-wide insights</h3><p class="section-desc">Based on the latest 1,000 loaded reports; separate from your assigned workload.</p><div class="insight" id="insightSummary">Priority and potential duplicate analysis will appear here.</div><section class="analytics" aria-label="Civic hotspot analytics"><div class="analytics-card"><h3>Locality hotspots</h3><div id="hotspotRows"></div><p>Unresolved complaints by locality, based on the loaded reports.</p></div><div class="analytics-card"><h3>Issue distribution</h3><div id="categoryRows"></div><p>All loaded complaints by their submitted category.</p></div><div class="analytics-card"><h3>Monthly complaint trends</h3><div id="trendRows"></div><p>Monthly reports, including resolved complaints.</p></div><div class="analytics-card"><h3>Suggested category review</h3><div id="suggestionRows"></div><p>Keyword-based suggestions only; officer confirmation is required.</p></div></section>
 <section id="wardHealth" aria-label="Ward health scores and municipal performance">
-  <div class="health-head"><div><h3>Ward Health &amp; Municipal Performance</h3><p>30-day complaint-based reliability grades. A: 0–2 · B: 3–5 · C: 6–9 · D: 10+ reports.</p></div></div>
+  <div class="health-head"><div><h3>Assigned Workload &amp; Locality Insights</h3><p>30-day assigned complaint volume grades. A: 0–2 · B: 3–5 · C: 6–9 · D: 10+ reports.</p></div></div>
   <div class="health-grid">
     <div class="health-stat"><strong id="healthLocalities">0</strong><span>Localities represented</span></div>
     <div class="health-stat"><strong id="healthResolution">—</strong><span>Resolution rate (loaded reports)</span></div>
     <div class="health-stat"><strong id="healthUnresolved">0</strong><span>Unresolved complaints</span></div>
   </div>
   <div class="tablewrap"><table class="health-table"><thead><tr><th>Locality</th><th>30-day reports</th><th>Health grade</th><th>Total reports</th><th>Unresolved</th><th>Resolved</th><th>Resolution rate</th></tr></thead><tbody id="healthRows"></tbody></table><div id="healthEmpty" class="empty" hidden>No locality data available.</div></div>
-  <p class="analytics-note">Grades measure reported incident volume, not independently verified infrastructure reliability. Scores are based on the latest 1,000 loaded reports; results may be incomplete if more exist. Localities without reports cannot be graded from this dataset.</p>
+  <p class="analytics-note">Grades measure reported incident volume, not independently verified infrastructure reliability. Scores reflect only your assigned complaints, not municipality-wide reliability. Localities without reports cannot be graded from this dataset.</p>
 </section>
 <h3 id="myComplaints" class="section-title">My complaint queue</h3><p class="section-desc">Manage assigned complaints and monitor service deadlines.</p><div class="filters"><input id="searchInput" type="text" placeholder="Search locality, type, or note"><select id="statusFilter"><option value="">All statuses</option><option value="open">open</option><option value="assigned">assigned</option><option value="acknowledged">acknowledged</option><option value="in_progress">in progress</option><option value="awaiting_verification">awaiting verification</option><option value="verified_closed">verified closed</option><option value="reopened">reopened</option><option value="resolved">resolved</option></select></div><div class="tablewrap"><table><thead><tr><th>Type</th><th>Locality</th><th>Citizen note</th><th>Reported</th><th>Status</th><th>Severity</th><th>Priority</th><th>Related reports</th><th>Category suggestion</th><th>SLA deadline</th><th>Action</th></tr></thead><tbody id="rows"></tbody></table><div id="emptyState" class="empty" hidden>No matching assigned reports.</div></div></main>
 
@@ -608,15 +608,6 @@
 
 
 
-      const {data,error}=await client.from('reports').select('id,type,locality,note,lat,lng,ts,status,severity,assigned_to,officer_note,flags').order('ts',{ascending:false}).limit(1000);
-
-
-
-      if(error) throw error;
-
-
-
-      allReports=analyze(data || []).map(r=>({...r,categorySuggestion:suggestCategory(r)}));
       const own=[];
       for(let offset=0;;offset+=500){
         const {data:page,error:ownError}=await client.from('reports').select('id,type,locality,note,lat,lng,ts,status,severity,assigned_to,officer_note,flags,sla_due_at,resolved_at,created_at').eq('assigned_to',currentOfficerId).order('id').range(offset,offset+499);
@@ -631,8 +622,8 @@
         if(!page||page.length<500)break;
       }
       for(const row of own)row.requiresVerification=verification.get(String(row.id));
-      const broader=new Map(allReports.map(r=>[String(r.id),r]));
-      myReports=analyze(own).map(r=>({...r,priority:broader.get(String(r.id))?.priority||r.priority,duplicateCount:broader.get(String(r.id))?.duplicateCount??r.duplicateCount,duplicateGroup:broader.get(String(r.id))?.duplicateGroup??r.duplicateGroup,categorySuggestion:suggestCategory(r)}));
+      myReports=analyze(own).map(r=>({...r,categorySuggestion:suggestCategory(r)}));
+      allReports=myReports;
 
         renderAnalytics();
         renderWardHealth();
@@ -647,7 +638,7 @@
 
 
 
-      el('insightSummary').textContent=`${grouped.size} potential duplicate groups · ${urgent} high/critical priority complaints · Scores are recommendations, not verified incidents. Analysis covers the latest 1,000 reports.`;
+      el('insightSummary').textContent=`${grouped.size} potential duplicate groups · ${urgent} high/critical priority complaints · Scores are recommendations, not verified incidents. Analysis covers your assigned complaints only.`;
 
 
 
