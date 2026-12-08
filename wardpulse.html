@@ -403,7 +403,7 @@
 
           <div class="typebtn" data-type="water"><i style="background:var(--type-water)"></i><span data-i18n="typeWaterLeak">Water leak</span></div>
 
-          <div class="typebtn" data-type="light"><i style="background:var(--type-light)"></i><span data-i18n="typeLight">Streetlight</span></div>
+          <div class="typebtn" data-type="streetlight"><i style="background:var(--type-light)"></i><span data-i18n="typeLight">Streetlight</span></div>
 
           <div class="typebtn" data-type="other"><i style="background:var(--type-other)"></i><span data-i18n="typeOther">Other</span></div>
 
@@ -480,10 +480,17 @@
 
   const supa = DEMO_MODE ? null : window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-  const TYPE_COLORS = {power:'#C9660E', water:'#3E6E96', light:'#6E5AA6', other:'#7A837D'};
+  const TYPE_COLORS = {power:'#C9660E', water:'#3E6E96', light:'#6E5AA6', streetlight:'#6E5AA6', other:'#7A837D'};
 
-  const TYPE_LABELS = {power:'Power cut', water:'Water leak', light:'Streetlight', other:'Other'};
+  const TYPE_LABELS = {power:'Power cut', water:'Water leak', light:'Streetlight', streetlight:'Streetlight', other:'Other'};
 
+  const STATUS_LABELS={open:'Reported',assigned:'Assigned to officer',acknowledged:'Acknowledged',in_progress:'Repair in progress',awaiting_verification:'Awaiting citizen verification',verified_closed:'Verified closed',reopened:'Reopened',resolved:'Resolved (legacy)'};
+  const isClosed=r=>['resolved','verified_closed'].includes(r.status);
+  const normalizeType=t=>t==='light'?'streetlight':t;
+  function statusMarkup(r){
+    const color=isClosed(r)?'#2F8A75':r.status==='reopened'?'#B23A3A':'#83500E';
+    return '<span class="popup-status" style="background:'+color+'22;color:'+color+'">'+escapeHtml(STATUS_LABELS[r.status]||'Unknown status')+'</span>';
+  }
   const I18N = {
 
     en: {
@@ -600,7 +607,7 @@
 
       ['Islampur - Bazar Peth', 'water', 4, 20],
 
-      ['Sangli - Vishrambaug', 'light', 2, 15],
+      ['Sangli - Vishrambaug', 'streetlight', 2, 15],
 
       ['Kolhapur - Rajarampuri', 'other', 1, 5]
 
@@ -738,7 +745,7 @@
 
       if(r.ts < cutoff) return;
 
-      if(r.status === 'resolved') return;   // resolved issues don't drag the score down
+      if(isClosed(r)) return;   // resolved issues don't drag the score down
 
       if((r.flags||0) >= 3) return;          // heavily flagged reports are excluded pending review
 
@@ -794,15 +801,7 @@
 
       const heavilyFlagged = (r.flags||0) >= 3;
 
-      const statusBadge = r.status === 'resolved'
-
-        ? '<span class="popup-status" style="background:#2F8A7522;color:#2F8A75">RESOLVED</span><br>'
-
-        : r.status === 'acknowledged'
-
-        ? '<span class="popup-status" style="background:#B8860B22;color:#B8860B">ACKNOWLEDGED</span><br>'
-
-        : '';
+      const statusBadge = statusMarkup(r)+'<br>';
 
       L.circleMarker([r.lat, r.lng], {
 
@@ -890,6 +889,7 @@
 
           </div>
 
+          ${statusMarkup(r)}
           ${r.note ? '<div class="feed-note">' + escapeHtml(r.note) + '</div>' : ''}
 
         </div>
@@ -967,10 +967,11 @@
         .order('ts', {ascending:false});
 
       if(error) throw error;
+      document.getElementById('demoBanner').classList.remove('show');
 
       reports = (data || []).map(r => ({
 
-        id:r.id, type:r.type, locality:r.locality, note:r.note || '',
+        id:r.id, type:normalizeType(r.type), locality:r.locality, note:r.note || '',
 
         lat:r.lat, lng:r.lng, ts:Number(r.ts),
 
@@ -980,11 +981,12 @@
 
     } catch(e){
 
-      console.error('Supabase load failed, falling back to demo mode', e);
+      console.error('Supabase load failed', e);
 
       document.getElementById('demoBanner').classList.add('show');
 
-      reports = buildSeed();
+      document.getElementById('demoBanner').textContent='Live reports could not be loaded. Please refresh to retry.';
+      reports = [];
 
     }
 
@@ -1008,7 +1010,7 @@
 
     const payload = {
 
-      type:report.type, locality:report.locality, note:report.note,
+      type:normalizeType(report.type), locality:report.locality, note:report.note,
 
       lat:report.lat, lng:report.lng, ts:report.ts
 
@@ -1120,7 +1122,7 @@
 
         id: 'local-' + Date.now(),
 
-        type: selectedType,
+        type: normalizeType(selectedType),
 
         locality, note,
 
@@ -1140,7 +1142,7 @@
 
         if(DEMO_MODE){
 
-          reports.push(newReport);
+          reports = demoReports;
 
           render();
 
@@ -1150,7 +1152,7 @@
 
         }
 
-        showToast('Report submitted successfully.');
+        showToast(newReport.type==='other'?'Report submitted. Other issues may require manual routing.':'Report submitted successfully. Check the public map for status updates.');
 
       } catch(e){
 
