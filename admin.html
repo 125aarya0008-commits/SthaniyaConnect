@@ -86,15 +86,15 @@
 
 
 
-<header><h1>Sthaniya<span>Connect</span></h1><p>Municipal officer dashboard · Local development</p><a href="wardpulse.html">← Public map</a></header>
+<header><h1>Sthaniya<span>Connect</span></h1><p>Municipal Command Centre</p><a href="wardpulse.html">← Public map</a></header>
 
 
 
-<section id="gate"><h2>Officer login</h2><p>Sign in using the authorized officer account you created in local Supabase.</p><label for="emailInput">Email</label><input type="email" id="emailInput" autocomplete="username" placeholder="officer@example.com"><label for="passwordInput">Password</label><input type="password" id="passwordInput" autocomplete="current-password" placeholder="Password"><button class="primary" id="loginBtn">Sign in</button><div id="gateMessage" class="message" role="alert"></div></section>
+<section id="gate"><h2>Officer login</h2><p>Secure access for authorized municipal officers. Manage assigned grievances and track service delivery.</p><label for="emailInput">Email</label><input type="email" id="emailInput" autocomplete="username" placeholder="officer@example.com"><label for="passwordInput">Password</label><input type="password" id="passwordInput" autocomplete="current-password" placeholder="Password"><button class="primary" id="loginBtn">Sign in</button><div id="gateMessage" class="message" role="alert"></div></section>
 
 
 
-<main id="panel"><div class="toolbar"><h2>Complaint management</h2><span id="officerName" class="muted"></span><button class="secondary" id="refreshBtn">↻ Refresh</button><button class="secondary" id="logoutBtn">Sign out</button></div><div id="panelMessage" class="message" role="status"></div><div class="stats"><div class="stat"><strong id="totalCount">0</strong><span>Total</span></div><div class="stat"><strong id="openCount">0</strong><span>Open</span></div><div class="stat"><strong id="ackCount">0</strong><span>Acknowledged</span></div><div class="stat"><strong id="resolvedCount">0</strong><span>Resolved</span></div></div><div class="insight" id="insightSummary">Priority and potential duplicate analysis will appear here.</div><section class="analytics" aria-label="Civic hotspot analytics"><div class="analytics-card"><h3>Locality hotspots</h3><div id="hotspotRows"></div><p>Unresolved complaints by locality, based on the loaded reports.</p></div><div class="analytics-card"><h3>Issue distribution</h3><div id="categoryRows"></div><p>All loaded complaints by their submitted category.</p></div><div class="analytics-card"><h3>Monthly complaint trends</h3><div id="trendRows"></div><p>Monthly reports, including resolved complaints.</p></div><div class="analytics-card"><h3>Suggested category review</h3><div id="suggestionRows"></div><p>Keyword-based suggestions only; officer confirmation is required.</p></div></section>
+<main id="panel"><div class="toolbar"><h2>My assigned complaints</h2><span id="officerName" class="muted"></span><button class="secondary" id="refreshBtn">↻ Refresh</button><button class="secondary" id="logoutBtn">Sign out</button></div><div id="panelMessage" class="message" role="status"></div><div class="stats"><div class="stat"><strong id="totalCount">0</strong><span>Total (all loaded reports)</span></div><div class="stat"><strong id="openCount">0</strong><span>Open (all loaded reports)</span></div><div class="stat"><strong id="ackCount">0</strong><span>Acknowledged (all loaded reports)</span></div><div class="stat"><strong id="resolvedCount">0</strong><span>Resolved (all loaded reports)</span></div></div><div class="insight" id="insightSummary">Priority and potential duplicate analysis will appear here.</div><section class="analytics" aria-label="Civic hotspot analytics"><div class="analytics-card"><h3>Locality hotspots</h3><div id="hotspotRows"></div><p>Unresolved complaints by locality, based on the loaded reports.</p></div><div class="analytics-card"><h3>Issue distribution</h3><div id="categoryRows"></div><p>All loaded complaints by their submitted category.</p></div><div class="analytics-card"><h3>Monthly complaint trends</h3><div id="trendRows"></div><p>Monthly reports, including resolved complaints.</p></div><div class="analytics-card"><h3>Suggested category review</h3><div id="suggestionRows"></div><p>Keyword-based suggestions only; officer confirmation is required.</p></div></section>
 <section id="wardHealth" aria-label="Ward health scores and municipal performance">
   <div class="health-head"><div><h3>Ward Health &amp; Municipal Performance</h3><p>30-day complaint-based reliability grades. A: 0–2 · B: 3–5 · C: 6–9 · D: 10+ reports.</p></div></div>
   <div class="health-grid">
@@ -105,11 +105,11 @@
   <div class="tablewrap"><table class="health-table"><thead><tr><th>Locality</th><th>30-day reports</th><th>Health grade</th><th>Total reports</th><th>Unresolved</th><th>Resolved</th><th>Resolution rate</th></tr></thead><tbody id="healthRows"></tbody></table><div id="healthEmpty" class="empty" hidden>No locality data available.</div></div>
   <p class="analytics-note">Grades measure reported incident volume, not independently verified infrastructure reliability. Scores are based on the latest 1,000 loaded reports; results may be incomplete if more exist. Localities without reports cannot be graded from this dataset.</p>
 </section>
-<div class="filters"><input id="searchInput" type="text" placeholder="Search locality, type, or note"><select id="statusFilter"><option value="">All statuses</option><option value="open">Open</option><option value="acknowledged">Acknowledged</option><option value="resolved">Resolved</option></select></div><div class="tablewrap"><table><thead><tr><th>Type</th><th>Locality</th><th>Citizen note</th><th>Reported</th><th>Status</th><th>Severity</th><th>Priority</th><th>Related reports</th><th>Category suggestion</th><th>Assigned to</th><th>Action</th></tr></thead><tbody id="rows"></tbody></table><div id="emptyState" class="empty" hidden>No matching reports.</div></div></main>
+<div class="filters"><input id="searchInput" type="text" placeholder="Search locality, type, or note"><select id="statusFilter"><option value="">All statuses</option><option value="open">Open</option><option value="acknowledged">Acknowledged</option><option value="resolved">Resolved</option></select></div><div class="tablewrap"><table><thead><tr><th>Type</th><th>Locality</th><th>Citizen note</th><th>Reported</th><th>Status</th><th>Severity</th><th>Priority</th><th>Related reports</th><th>Category suggestion</th><th>Assigned to</th><th>Action</th></tr></thead><tbody id="rows"></tbody></table><div id="emptyState" class="empty" hidden>No matching assigned reports.</div></div></main>
 
 
 
-<div id="editor" role="dialog" aria-modal="true" aria-labelledby="editorTitle"><div class="dialog"><h3 id="editorTitle">Manage complaint</h3><p id="editorInfo"></p><p id="editorInsights"></p><label for="editStatus">Status</label><select id="editStatus"><option value="open">Open</option><option value="acknowledged">Acknowledged</option><option value="resolved">Resolved</option></select><label for="editSeverity">Severity (1–5)</label><select id="editSeverity"><option value="">Not set</option><option value="1">1 — Low</option><option value="2">2</option><option value="3">3 — Medium</option><option value="4">4</option><option value="5">5 — Critical</option></select><label for="editAssigned">Assigned officer / team ID (UUID)</label><input id="editAssigned" placeholder="Leave empty to unassign"><p>Assignments use an officer's UUID, not their name. The database may require an existing officer ID.</p><label for="editNote">Officer note</label><textarea id="editNote" maxlength="3000" placeholder="Actions taken or next steps"></textarea><div id="editMessage" class="message" role="alert"></div><div class="actions"><button class="secondary" id="cancelBtn">Cancel</button><button class="primary" id="saveBtn">Save changes</button></div></div></div>
+<div id="editor" role="dialog" aria-modal="true" aria-labelledby="editorTitle"><div class="dialog"><h3 id="editorTitle">Manage complaint</h3><p id="editorInfo"></p><p id="editorInsights"></p><label for="editStatus">Status</label><select id="editStatus"><option value="open">Open</option><option value="acknowledged">Acknowledged</option><option value="resolved">Resolved</option></select><label for="editSeverity">Severity (1–5)</label><select id="editSeverity"><option value="">Not set</option><option value="1">1 — Low</option><option value="2">2</option><option value="3">3 — Medium</option><option value="4">4</option><option value="5">5 — Critical</option></select><label for="editAssigned">Assigned officer / team ID (UUID)</label><input id="editAssigned" placeholder="Leave empty to unassign"><p>Assignment and severity are system-controlled and read-only.</p><label for="editNote">Officer note</label><textarea id="editNote" maxlength="3000" placeholder="Actions taken or next steps"></textarea><div id="editMessage" class="message" role="alert"></div><div class="actions"><button class="secondary" id="cancelBtn">Cancel</button><button class="primary" id="saveBtn">Save changes</button></div></div></div>
 
 
 
@@ -146,6 +146,8 @@
 
 
   let allReports = [];
+  let currentOfficer = null;
+  let currentOfficerId = null;
 
 
 
@@ -494,11 +496,11 @@
 
 
 
-  const setSignedOut = () => {el('panel').style.display='none';el('gate').style.display='block';el('editor').classList.remove('open');el('passwordInput').value='';allReports=[];};
+  const setSignedOut = () => {el('panel').style.display='none';el('gate').style.display='block';el('editor').classList.remove('open');el('passwordInput').value='';allReports=[];currentReport=null;currentOfficer=null;currentOfficerId=null;};
 
 
 
-  const setSignedIn = name => {el('gate').style.display='none';el('panel').style.display='block';el('officerName').textContent=name;hide('gateMessage');};
+  const setSignedIn = name => {el('gate').style.display='none';el('panel').style.display='block';el('officerName').textContent=name+' | '+(currentOfficer?.available?'Available':'Unavailable');hide('gateMessage');};
 
 
 
@@ -514,7 +516,7 @@
 
 
 
-    const {data,error}=await client.from('officers').select('display_name,role,active').eq('user_id',user.id).maybeSingle();
+    const {data,error}=await client.from('officers').select('user_id,display_name,role,active,department_id,available').eq('user_id',user.id).maybeSingle();
 
 
 
@@ -526,6 +528,7 @@
 
 
 
+    currentOfficer=data;currentOfficerId=user.id;
     return data.display_name || user.email || 'Officer';
 
 
@@ -637,7 +640,7 @@
 
 
 
-    const filtered=allReports.filter(r=>(!status||(r.status||'open')===status)&&(!term||[r.locality,r.note,r.type,r.officer_note].some(v=>String(v||'').toLowerCase().includes(term))));
+    const filtered=allReports.filter(r=>currentOfficerId && String(r.assigned_to)===String(currentOfficerId)&&(!status||(r.status||'open')===status)&&(!term||[r.locality,r.note,r.type,r.officer_note].some(v=>String(v||'').toLowerCase().includes(term))));
 
 
 
@@ -671,6 +674,7 @@
 
 
 
+    if(!currentOfficerId || String(r.assigned_to)!==String(currentOfficerId)){show('panelMessage','You are not authorized to manage this complaint.');return;}
     currentReport=r;
 
 
@@ -688,10 +692,12 @@
 
 
     el('editSeverity').value=r.severity==null?'':String(r.severity);
+    el('editSeverity').disabled=true;
 
 
 
     el('editAssigned').value=r.assigned_to||'';
+    el('editAssigned').disabled=true;
 
 
 
@@ -719,11 +725,11 @@
 
 
 
-    const severity=el('editSeverity').value;
+    
 
 
 
-    const assigned=el('editAssigned').value.trim();
+    
 
 
 
@@ -731,11 +737,11 @@
 
 
 
-    if(assigned&&!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(assigned)){show('editMessage','Assigned officer/team ID must be a valid UUID, or empty.');return;}
+    
 
 
 
-    const payload={status,severity:severity===''?null:Number(severity),assigned_to:assigned||null,officer_note:el('editNote').value.trim()||null};
+    const payload={status,officer_note:el('editNote').value.trim()||null};
 
 
 
