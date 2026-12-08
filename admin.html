@@ -146,6 +146,11 @@
   const STATUS_LABELS = {open:'Open',assigned:'Assigned',acknowledged:'Acknowledged',in_progress:'In progress',awaiting_verification:'Awaiting verification',verified_closed:'Verified closed',reopened:'Reopened',resolved:'Resolved (legacy)'};
   const VALID_STATUSES=Object.keys(STATUS_LABELS);
   const NEXT={open:['acknowledged'],assigned:['acknowledged'],acknowledged:['in_progress'],in_progress:['awaiting_verification'],reopened:['in_progress']};
+  function nextStatuses(r){
+    if(r.requiresVerification===true)return NEXT[r.status]||[];
+    if(r.requiresVerification===false)return ({open:['acknowledged','resolved'],assigned:['acknowledged','resolved'],acknowledged:['resolved']})[r.status]||[];
+    return [];
+  }
   const closed=r=>['resolved','verified_closed'].includes(r.status);
   const due=r=>r.sla_due_at?Date.parse(r.sla_due_at):NaN;
   const overdue=r=>!closed(r)&&Number.isFinite(due(r))&&due(r)<=Date.now();
@@ -618,6 +623,14 @@
         if(ownError)throw ownError;
         own.push(...(page||[]));if(!page||page.length<500)break;
       }
+      const verification=new Map();
+      for(let offset=0;;offset+=500){
+        const {data:page,error:verificationError}=await client.rpc('sth_officer_verification_status').order('report_id').range(offset,offset+499);
+        if(verificationError)throw verificationError;
+        for(const row of page||[])verification.set(String(row.report_id),row.requires_verification);
+        if(!page||page.length<500)break;
+      }
+      for(const row of own)row.requiresVerification=verification.get(String(row.id));
       const broader=new Map(allReports.map(r=>[String(r.id),r]));
       myReports=analyze(own).map(r=>({...r,priority:broader.get(String(r.id))?.priority||r.priority,duplicateCount:broader.get(String(r.id))?.duplicateCount??r.duplicateCount,duplicateGroup:broader.get(String(r.id))?.duplicateGroup??r.duplicateGroup,categorySuggestion:suggestCategory(r)}));
 
@@ -729,9 +742,10 @@
 
 
 
-    const choices=[r.status,...(NEXT[r.status]||[])].filter(x=>VALID_STATUSES.includes(x));
+    const choices=[r.status,...nextStatuses(r)].filter(x=>VALID_STATUSES.includes(x));
     el('editStatus').replaceChildren(...choices.map(x=>new Option(STATUS_LABELS[x],x)));
     el('editStatus').value=r.status;
+    el('editorInfo').textContent+=' · '+(r.requiresVerification===true?'Citizen verification required':r.requiresVerification===false?'Legacy complaint — officer resolution':'Verification eligibility unknown — status changes disabled');
 
 
 
@@ -777,7 +791,7 @@
 
 
 
-    if(!VALID_STATUSES.includes(status)||!(status===currentReport.status||(NEXT[currentReport.status]||[]).includes(status))){show('editMessage','Invalid status.');return;}
+    if(!VALID_STATUSES.includes(status)||!(status===currentReport.status||nextStatuses(currentReport).includes(status))){show('editMessage','Invalid status.');return;}
 
 
 
