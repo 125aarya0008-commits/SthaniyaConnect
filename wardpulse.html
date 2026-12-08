@@ -208,6 +208,7 @@
 
   #submitBtn:not(:disabled):hover{background:var(--amber-soft);}
 
+  #verifyPanel input{width:100%;padding:9px;border:1px solid var(--line);border-radius:4px;} #verifyPanel button,#receipt button{margin:6px 4px 0 0;padding:8px;border:1px solid var(--line);border-radius:4px;cursor:pointer;} #receipt{overflow-wrap:anywhere;background:var(--panel-2);padding:12px;margin-top:12px;} #verifyResult{white-space:pre-wrap;overflow-wrap:anywhere;} 
   .scoreboard-item{
 
     display:flex;align-items:center;gap:11px;padding:10px 0;border-bottom:1px solid var(--line);
@@ -435,6 +436,31 @@
 
       </div>
 
+      <div class="section" id="verifyPanel">
+        <h2>SthaniyaVerify — Track complaint</h2>
+        <p>Use your private receipt to track or verify a repair. Do not share your code.</p>
+        <div id="receipt" hidden>
+          <strong>Save your private complaint receipt</strong>
+          <p id="receiptText"></p>
+          <button id="copyReceipt" type="button">Copy receipt</button>
+          <button id="downloadReceipt" type="button">Download receipt</button>
+          <button id="hideReceipt" type="button">Hide receipt</button>
+        </div>
+        <form id="trackForm">
+          <label for="trackId">Complaint UUID</label>
+          <input id="trackId" type="text" required autocomplete="off" spellcheck="false">
+          <label for="trackCode">Private verification code</label>
+          <input id="trackCode" type="password" required autocomplete="off" spellcheck="false">
+          <button id="trackBtn" type="submit">Track complaint</button>
+        </form>
+        <div id="verifyResult" role="status" aria-live="polite"></div>
+        <div id="verifyActions" hidden>
+          <label for="verifyFeedback">Feedback (optional)</label>
+          <textarea id="verifyFeedback" maxlength="2000" rows="3"></textarea>
+          <button id="confirmRepair" type="button">Confirm repair</button>
+          <button id="rejectRepair" type="button">Reopen complaint</button>
+        </div>
+      </div>
       <div class="section">
 
         <h2 data-i18n="scoreboardHeading">Reliability scoreboard — last 30 days</h2>
@@ -920,7 +946,7 @@
 
     const locality = document.getElementById('locality').value.trim();
 
-    const ok = selectedType && locality.length > 0 && pendingCoord;
+    const ok = !submitting && selectedType && locality.length > 0 && pendingCoord;
 
     document.getElementById('submitBtn').disabled = !ok;
 
@@ -1016,11 +1042,10 @@
 
     };
 
-    const { error } = await supa.from('reports').insert([payload]);
-
+    const {data,error}=await supa.rpc('sth_submit_complaint',{p_type:payload.type,p_locality:payload.locality,p_note:payload.note,p_lat:payload.lat,p_lng:payload.lng});
     if(error) throw error;
-
-    return report;
+    if(!data?.success || !data.report_id || !data.verification_code) throw new Error('Receipt unavailable');
+    return data;
 
   }
 
@@ -1048,7 +1073,65 @@
 
   };
 
+  const el=id=>document.getElementById(id);
+  let receiptText='', trackingBusy=false, tracked=null, submitting=false;
+  function showReceipt(r){
+    receiptText='Complaint UUID: '+r.report_id+'\nPrivate verification code: '+r.verification_code;
+    el('receiptText').textContent=receiptText;
+    el('receipt').hidden=false;
+    el('trackId').value=r.report_id;
+    el('trackCode').value=r.verification_code;
+    tracked=null; el('verifyActions').hidden=true; el('verifyResult').textContent='Receipt created. Save it before leaving this page.';
+    el('verifyPanel').scrollIntoView({block:'nearest'});
+  }
+  function setTrackingBusy(b){
+    trackingBusy=b;
+    ['trackBtn','trackId','trackCode','confirmRepair','rejectRepair','verifyFeedback'].forEach(id=>el(id).disabled=b);
+  }
+  function credentials(){
+    const id=el('trackId').value.trim(), code=el('trackCode').value.trim().toLowerCase();
+    if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)||!/^[0-9a-f]{64}$/.test(code)) throw new Error('Enter a valid UUID and 64-character verification code.');
+    return {p_report_id:id,p_verification_code:code};
+  }
+  async function track(){
+    if(DEMO_MODE) throw new Error('Tracking requires a live database.');
+    const c=credentials();
+    const {data,error}=await supa.rpc('sth_get_complaint_status',c);
+    if(error||!data) throw new Error('Tracking failed. Check your receipt or try again later.');
+    tracked=c;
+    const lines=[TYPE_LABELS[data.type]||data.type,data.locality,'Department: '+(data.department||'Pending routing'),'Status: '+(STATUS_LABELS[data.status]||data.status)];
+    [['Reported','created_at'],['Assigned','assigned_at'],['Acknowledged','acknowledged_at'],['Work started','work_started_at'],['Verification requested','verification_requested_at'],['Verified','verified_at'],['Reopened','reopened_at'],['SLA deadline','sla_due_at']].forEach(([label,key])=>{if(data[key])lines.push(label+': '+new Date(data[key]).toLocaleString());});
+    lines.push('Reopen count: '+(data.reopen_count||0));
+    el('verifyResult').textContent=lines.join('\n');
+    el('verifyActions').hidden=!data.can_verify;
+  }
+  async function decide(decision){
+    if(trackingBusy||!tracked)return;
+    if(!window.confirm(decision==='confirmed'?'Confirm that the repair is complete?':'Reopen this complaint?'))return;
+    setTrackingBusy(true);
+    try{
+      const {data,error}=await supa.rpc('sth_verify_complaint',{...tracked,p_decision:decision,p_feedback:el('verifyFeedback').value.trim()||null});
+      if(error||!data?.success)throw new Error('Decision could not be saved. Track the complaint again before retrying.');
+      el('verifyFeedback').value='';
+      el('verifyActions').hidden=true;
+      el('verifyResult').textContent='Decision saved: '+(STATUS_LABELS[data.new_status]||data.new_status);
+      tracked=null;
+      await loadReports();
+    }catch(e){el('verifyResult').textContent=e.message;el('verifyActions').hidden=true;tracked=null;}
+    finally{setTrackingBusy(false);}
+  }
   function wireUp(){
+    el('trackForm').addEventListener('submit',async e=>{
+      e.preventDefault();if(trackingBusy)return;
+      tracked=null;el('verifyActions').hidden=true;setTrackingBusy(true);
+      try{await track();}catch(e){el('verifyResult').textContent=e.message;}finally{setTrackingBusy(false);}
+    });
+    ['trackId','trackCode'].forEach(id=>el(id).addEventListener('input',()=>{tracked=null;el('verifyActions').hidden=true;el('verifyResult').textContent='Track complaint to refresh status.';}));
+    el('confirmRepair').addEventListener('click',()=>decide('confirmed'));
+    el('rejectRepair').addEventListener('click',()=>decide('rejected'));
+    el('copyReceipt').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(receiptText);showToast('Receipt copied. Keep it private.');}catch{showToast('Copy unavailable. Download the receipt instead.');}});
+    el('downloadReceipt').addEventListener('click',()=>{const url=URL.createObjectURL(new Blob([receiptText],{type:'text/plain'}));const a=document.createElement('a');a.href=url;a.download='sthaniya-private-receipt.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+    el('hideReceipt').addEventListener('click',()=>{if(trackingBusy)return;receiptText='';el('receiptText').textContent='';el('receipt').hidden=true;el('trackCode').value='';tracked=null;el('verifyActions').hidden=true;el('verifyResult').textContent='Receipt hidden. Use your saved copy to track again.';});
 
     document.querySelectorAll('.typebtn').forEach(btn => {
 
@@ -1098,7 +1181,7 @@
 
       const note = document.getElementById('note').value.trim();
 
-      if(!selectedType || !locality || !pendingCoord) return;
+      if(submitting || !selectedType || !locality || !pendingCoord) return;
 
       const RATE_LIMIT_MS = 2 * 60 * 1000;
 
@@ -1116,6 +1199,7 @@
 
       const submitBtn = document.getElementById('submitBtn');
 
+      submitting=true;
       submitBtn.disabled = true;
 
       const newReport = {
@@ -1136,7 +1220,8 @@
 
       try {
 
-        await saveReport(newReport);
+        const receipt=await saveReport(newReport);
+        if(!DEMO_MODE) showReceipt(receipt);
 
         localStorage.setItem('wardpulse:lastSubmit', String(Date.now()));
 
@@ -1156,7 +1241,8 @@
 
       } catch(e){
 
-        console.error('Report submission failed:', e);
+        submitting=false;
+        console.error('Report submission failed');
 
         showToast('Could not save report. Please try again.');
 
@@ -1166,6 +1252,7 @@
 
       }
 
+      submitting=false;
       document.getElementById('locality').value = '';
 
       document.getElementById('note').value = '';
