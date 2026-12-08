@@ -745,7 +745,7 @@
 
   function cellKey(lat, lng){
 
-    const size = 0.005; // roughly 500m per cell
+    const size = 0.005; // demo grid only
 
     return Math.round(lat/size) + ',' + Math.round(lng/size);
 
@@ -775,7 +775,7 @@
 
       if((r.flags||0) >= 3) return;          // heavily flagged reports are excluded pending review
 
-      const key = cellKey(r.lat, r.lng);
+      const key = DEMO_MODE ? cellKey(r.lat, r.lng) : `${Number(r.lat).toFixed(2)},${Number(r.lng).toFixed(2)}`;
 
       if(!groups[key]) groups[key] = [];
 
@@ -819,6 +819,7 @@
 
   function render(){
 
+    // Public live markers represent approximate 1 km grid locations.
     // markers
 
     markersLayer.clearLayers();
@@ -839,7 +840,7 @@
 
       }).bindPopup(
 
-        statusBadge +
+        statusBadge + (DEMO_MODE?'':'<span>Approximate public location</span><br>') +
 
         '<strong>' + (TYPE_LABELS[r.type] || 'Other') + '</strong><br>' + escapeHtml(r.locality) +
 
@@ -986,18 +987,18 @@
 
     try {
 
-      const { data, error } = await supa.from('reports')
-
-        .select('id,type,locality,note,lat,lng,ts,status,flags')
-
-        .order('ts', {ascending:false});
-
-      if(error) throw error;
+      const data=[];
+      for(let offset=0;;offset+=500){
+        const {data:page,error}=await supa.rpc('sth_public_reports').order('ts',{ascending:false}).order('id').range(offset,offset+499);
+        if(error)throw error;
+        data.push(...(page||[]));
+        if(!page||page.length<500)break;
+      }
       document.getElementById('demoBanner').classList.remove('show');
 
       reports = (data || []).map(r => ({
 
-        id:r.id, type:normalizeType(r.type), locality:r.locality, note:r.note || '',
+        id:r.id, type:normalizeType(r.type), locality:r.locality, note:'',
 
         lat:r.lat, lng:r.lng, ts:Number(r.ts),
 
