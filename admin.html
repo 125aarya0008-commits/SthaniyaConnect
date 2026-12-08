@@ -69,6 +69,8 @@
 .grade-a{background:#e4f3ed;color:#206a51}.grade-b{background:#fff2ce;color:#806100}.grade-c{background:#fff0df;color:#a64e15}.grade-d{background:#ffe6e4;color:#a32727}
 .health-table{min-width:680px}.health-table td{vertical-align:middle}.health-sub{font-size:11px;color:var(--muted);margin-top:4px}
 @media(max-width:700px){.health-grid{grid-template-columns:1fr}}
+/* V3 command centre */
+#panel{max-width:1440px}#panel .toolbar{padding:18px;background:#fff;border:1px solid var(--line);border-radius:12px}#panel .stat,#panel .analytics-card,#panel .health-stat{border-radius:12px;box-shadow:0 2px 8px #161b1d08}#panel .stat{border-top:3px solid #641D36}#panel .stat:nth-child(3){border-top-color:var(--red)}#panel .stat:nth-child(4){border-top-color:var(--green)}#panel .stat strong{font-size:30px;font-variant-numeric:tabular-nums}#panel .section-title{font-size:18px;margin:24px 0 5px}#panel .section-desc{font-size:12px;color:var(--muted);margin:0 0 12px}#panel .quick-nav{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 20px}#panel .quick-nav a{padding:8px 12px;border:1px solid var(--line);border-radius:7px;color:var(--text);background:#fff;text-decoration:none;font-size:13px}#panel .quick-nav a:focus-visible{outline:2px solid #641D36}#panel .tablewrap{border-radius:10px}#panel .performance-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}#panel .performance-grid .stat small{display:block;font-size:11px;color:var(--muted);margin-top:6px}#panel .performance-grid .stat{border-top:1px solid var(--line)}#panel .workload{margin-top:12px}#panel [id]{scroll-margin-top:20px}@media(max-width:700px){#panel .performance-grid{grid-template-columns:1fr}#panel .toolbar{padding:12px}}
 </style>
 
 
@@ -94,7 +96,7 @@
 
 
 
-<main id="panel"><div class="toolbar"><h2>My assigned complaints</h2><span id="officerName" class="muted"></span><button class="secondary" id="refreshBtn">↻ Refresh</button><button class="secondary" id="logoutBtn">Sign out</button></div><div id="panelMessage" class="message" role="status"></div><div class="stats"><div class="stat"><strong id="totalCount">0</strong><span>My assigned (loaded)</span></div><div class="stat"><strong id="openCount">0</strong><span>My active complaints</span></div><div class="stat"><strong id="ackCount">0</strong><span>My overdue complaints</span></div><div class="stat"><strong id="resolvedCount">0</strong><span>My closed complaints</span></div></div><div class="insight" id="insightSummary">Priority and potential duplicate analysis will appear here.</div><section class="analytics" aria-label="Civic hotspot analytics"><div class="analytics-card"><h3>Locality hotspots</h3><div id="hotspotRows"></div><p>Unresolved complaints by locality, based on the loaded reports.</p></div><div class="analytics-card"><h3>Issue distribution</h3><div id="categoryRows"></div><p>All loaded complaints by their submitted category.</p></div><div class="analytics-card"><h3>Monthly complaint trends</h3><div id="trendRows"></div><p>Monthly reports, including resolved complaints.</p></div><div class="analytics-card"><h3>Suggested category review</h3><div id="suggestionRows"></div><p>Keyword-based suggestions only; officer confirmation is required.</p></div></section>
+<main id="panel"><div class="toolbar"><h2>My assigned complaints</h2><span id="officerName" class="muted"></span><button class="secondary" id="refreshBtn">↻ Refresh</button><button class="secondary" id="logoutBtn">Sign out</button></div><div id="panelMessage" class="message" role="status"></div><nav class="quick-nav" aria-label="Dashboard sections"><a href="#officerOverview">Overview</a><a href="#myComplaints">My complaints</a><a href="#officerPerformance">Performance</a><a href="#wardHealth">Ward health</a></nav><h3 id="officerOverview" class="section-title">My workload overview</h3><p class="section-desc">Statistics for complaints currently assigned to your account.</p><div class="stats"><div class="stat"><strong id="totalCount">0</strong><span>My assigned (loaded)</span></div><div class="stat"><strong id="openCount">0</strong><span>My active complaints</span></div><div class="stat"><strong id="ackCount">0</strong><span>My overdue complaints</span></div><div class="stat"><strong id="resolvedCount">0</strong><span>My closed complaints</span></div></div><section id="officerPerformance" aria-label="Officer performance"><h3 class="section-title">Service delivery performance</h3><p class="section-desc">All currently assigned records, not a historical officer leaderboard.</p><div class="performance-grid"><div class="stat"><strong id="slaCompliance">—</strong><span>On-time closure rate</span><small id="slaSample">No eligible records</small></div><div class="stat"><strong id="avgResolution">—</strong><span>Average time to closure</span><small id="resolutionSample">No eligible records</small></div><div class="stat"><strong id="closureRate">—</strong><span>Closure rate</span><small id="closureSample">No assigned records</small></div></div><div class="analytics-card workload"><h3>My complaint status distribution</h3><div id="workloadRows"></div></div></section><h3 class="section-title">Municipality-wide insights</h3><p class="section-desc">Based on the latest 1,000 loaded reports; separate from your assigned workload.</p><div class="insight" id="insightSummary">Priority and potential duplicate analysis will appear here.</div><section class="analytics" aria-label="Civic hotspot analytics"><div class="analytics-card"><h3>Locality hotspots</h3><div id="hotspotRows"></div><p>Unresolved complaints by locality, based on the loaded reports.</p></div><div class="analytics-card"><h3>Issue distribution</h3><div id="categoryRows"></div><p>All loaded complaints by their submitted category.</p></div><div class="analytics-card"><h3>Monthly complaint trends</h3><div id="trendRows"></div><p>Monthly reports, including resolved complaints.</p></div><div class="analytics-card"><h3>Suggested category review</h3><div id="suggestionRows"></div><p>Keyword-based suggestions only; officer confirmation is required.</p></div></section>
 <section id="wardHealth" aria-label="Ward health scores and municipal performance">
   <div class="health-head"><div><h3>Ward Health &amp; Municipal Performance</h3><p>30-day complaint-based reliability grades. A: 0–2 · B: 3–5 · C: 6–9 · D: 10+ reports.</p></div></div>
   <div class="health-grid">
@@ -105,7 +107,7 @@
   <div class="tablewrap"><table class="health-table"><thead><tr><th>Locality</th><th>30-day reports</th><th>Health grade</th><th>Total reports</th><th>Unresolved</th><th>Resolved</th><th>Resolution rate</th></tr></thead><tbody id="healthRows"></tbody></table><div id="healthEmpty" class="empty" hidden>No locality data available.</div></div>
   <p class="analytics-note">Grades measure reported incident volume, not independently verified infrastructure reliability. Scores are based on the latest 1,000 loaded reports; results may be incomplete if more exist. Localities without reports cannot be graded from this dataset.</p>
 </section>
-<div class="filters"><input id="searchInput" type="text" placeholder="Search locality, type, or note"><select id="statusFilter"><option value="">All statuses</option><option value="open">open</option><option value="assigned">assigned</option><option value="acknowledged">acknowledged</option><option value="in_progress">in progress</option><option value="awaiting_verification">awaiting verification</option><option value="verified_closed">verified closed</option><option value="reopened">reopened</option><option value="resolved">resolved</option></select></div><div class="tablewrap"><table><thead><tr><th>Type</th><th>Locality</th><th>Citizen note</th><th>Reported</th><th>Status</th><th>Severity</th><th>Priority</th><th>Related reports</th><th>Category suggestion</th><th>SLA deadline</th><th>Action</th></tr></thead><tbody id="rows"></tbody></table><div id="emptyState" class="empty" hidden>No matching assigned reports.</div></div></main>
+<h3 id="myComplaints" class="section-title">My complaint queue</h3><p class="section-desc">Manage assigned complaints and monitor service deadlines.</p><div class="filters"><input id="searchInput" type="text" placeholder="Search locality, type, or note"><select id="statusFilter"><option value="">All statuses</option><option value="open">open</option><option value="assigned">assigned</option><option value="acknowledged">acknowledged</option><option value="in_progress">in progress</option><option value="awaiting_verification">awaiting verification</option><option value="verified_closed">verified closed</option><option value="reopened">reopened</option><option value="resolved">resolved</option></select></div><div class="tablewrap"><table><thead><tr><th>Type</th><th>Locality</th><th>Citizen note</th><th>Reported</th><th>Status</th><th>Severity</th><th>Priority</th><th>Related reports</th><th>Category suggestion</th><th>SLA deadline</th><th>Action</th></tr></thead><tbody id="rows"></tbody></table><div id="emptyState" class="empty" hidden>No matching assigned reports.</div></div></main>
 
 
 
@@ -153,6 +155,20 @@
     const d=due(r)-Date.now();if(!Number.isFinite(d))return 'No deadline';
     const m=Math.floor(Math.abs(d)/60000);
     return (d<=0?'Overdue by ':'Due in ')+Math.floor(m/60)+'h '+(m%60)+'m';
+  }
+  function renderPerformance(){
+    const finished=myReports.filter(closed);
+    const stamp=(r,k)=>r[k]?Date.parse(r[k]):NaN;
+    const eligible=finished.filter(r=>Number.isFinite(due(r))&&Number.isFinite(stamp(r,'resolved_at')));
+    const timely=eligible.filter(r=>stamp(r,'resolved_at')<=due(r)).length;
+    const durations=finished.map(r=>({start:stamp(r,'created_at'),end:stamp(r,'resolved_at')})).filter(x=>Number.isFinite(x.start)&&Number.isFinite(x.end)&&x.end>=x.start).map(x=>(x.end-x.start)/3600000);
+    el('slaCompliance').textContent=eligible.length?(100*timely/eligible.length).toFixed(1)+'%':'—';
+    el('slaSample').textContent=eligible.length?timely+' of '+eligible.length+' eligible closures on time':'No eligible records';
+    el('avgResolution').textContent=durations.length?(durations.reduce((a,b)=>a+b,0)/durations.length).toFixed(1)+' h':'—';
+    el('resolutionSample').textContent=durations.length?durations.length+' closures with valid timestamps':'No eligible records';
+    el('closureRate').textContent=myReports.length?(100*finished.length/myReports.length).toFixed(1)+'%':'—';
+    el('closureSample').textContent=finished.length+' of '+myReports.length+' assigned records closed';
+    bars('workloadRows',Object.keys(STATUS_LABELS).map(k=>[STATUS_LABELS[k],myReports.filter(r=>r.status===k).length]).filter(x=>x[1]>0),'No assigned complaints.');
   }
   function renderOfficerStats(){
     el('totalCount').textContent=myReports.length;
@@ -598,7 +614,7 @@
       allReports=analyze(data || []).map(r=>({...r,categorySuggestion:suggestCategory(r)}));
       const own=[];
       for(let offset=0;;offset+=500){
-        const {data:page,error:ownError}=await client.from('reports').select('id,type,locality,note,lat,lng,ts,status,severity,assigned_to,officer_note,flags,sla_due_at,resolved_at').eq('assigned_to',currentOfficerId).order('id').range(offset,offset+499);
+        const {data:page,error:ownError}=await client.from('reports').select('id,type,locality,note,lat,lng,ts,status,severity,assigned_to,officer_note,flags,sla_due_at,resolved_at,created_at').eq('assigned_to',currentOfficerId).order('id').range(offset,offset+499);
         if(ownError)throw ownError;
         own.push(...(page||[]));if(!page||page.length<500)break;
       }
@@ -622,7 +638,7 @@
 
 
 
-      renderOfficerStats();
+      renderOfficerStats();renderPerformance();
 
 
 
@@ -642,7 +658,7 @@
 
 
 
-    } catch(e){allReports=[];myReports=[];renderOfficerStats();renderRows();renderAnalytics();renderWardHealth();show('panelMessage','Could not load reports: '+e.message);}
+    } catch(e){allReports=[];myReports=[];renderOfficerStats();renderPerformance();renderRows();renderAnalytics();renderWardHealth();show('panelMessage','Could not load reports: '+e.message);}
 
 
 
